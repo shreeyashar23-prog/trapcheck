@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>TrapCheck</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <h1>TrapCheck</h1>
+    <button id="check">Check this page</button>
+    <p id="message" role="status"></p>
+
+    <section aria-labelledby="trials-heading">
+      <h2 id="trials-heading">Trials you're in</h2>
+      <p id="due"></p>
+      <ul id="trials"></ul>
+      <p id="saved"></p>
+    </section>
+
+    <label class="auto">
+      <input type="checkbox" id="auto">
+      <span>Check every checkout automatically
+        <small>Chrome will ask to let TrapCheck read the sites you visit. Pages are checked on your computer and never sent anywhere.</small>
+      </span>
+    </label>
+
+    <script src="../detect/money.js"></script>
+    <script src="../detect/dates.js"></script>
+    <script src="calendar.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

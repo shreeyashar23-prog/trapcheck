@@ -1,0 +1,13 @@
+{
+  "name": "trapcheck",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/e2e/run.js",
+    "accuracy": "node test/accuracy.js"
+  },
+  "devDependencies": { "playwright": "^1.63.0" }
+}

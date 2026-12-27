@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><title>Shop</title><link rel=stylesheet href=style.css>
+<main id=app><h1>Your bag</h1><button id=next>Continue</button></main>
+<script>
+// A single-page checkout: custom controls, no page load, and a box that ticks itself again.
+next.onclick=()=>{history.pushState({},"","checkout");app.innerHTML=`<h1>Payment</h1><fieldset role=radiogroup>
+<div role=radio aria-checked=true tabindex=0 id=sub>Subscribe &amp; save, delivered every month $18.00</div>
+<div role=radio aria-checked=false tabindex=0 id=once>One-time purchase $20.00</div></fieldset>
+<label><input type=checkbox id=stubborn checked>Add gift wrap $6.00</label>
+<label><input type=checkbox id=mine>Add priority support $9.00</label><button>Place order</button>`;
+sub.onclick=()=>{sub.ariaChecked="true";once.ariaChecked="false"};once.onclick=()=>{sub.ariaChecked="false";once.ariaChecked="true"};
+stubborn.onchange=()=>{stubborn.checked=true}}
+</script>

@@ -1,0 +1,85 @@
+[
+ {
+  "source": "coursera.org/courseraplus",
+  "text": "Start 7-day Free Trial\n$59/month, cancel anytime\nor $399/year with 14-day money-back guarantee\nStart 7-day free trial\n$49–$79/month\nBilled Monthly\n$59/month\nCancel anytime\nStart 7-day free trial\nEarn unlimited certificates after your trial ends\nIf you opt to make monthly payments, you can take advantage of a 7-day free trial to experience learning with Coursera Plus\nWe do capture your payment information when you subscribe, but you won't be charged until the end of your 7-day free trial\nIf you opt to make an annual payment, you'll have up to 14 days to submit a refund request\nYou could save up to 30% every month.",
+  "expect": {
+   "duration": "7 day",
+   "amount": 59,
+   "period": "month"
+  }
+ },
+ {
+  "source": "help.skillshare.com",
+  "text": "You can start learning on Skillshare with a free trial. After that, a paid subscription gives you unlimited access\nFree trial: Start with full access before your subscription begins. Payment details are required\nGift Memberships: Available in 3-, 6-, or 12-month options (currently available in the United States).\nYour subscription will begin automatically after your free trial unless you cancel before the trial ends.",
+  "expect": {
+   "duration": null,
+   "amount": null
+  }
+ },
+ {
+  "source": "learning.linkedin.com",
+  "text": "Start free month\nCancel anytime, and the first month is free\nStart my free month\nWhat happens at the end of my free trial?\nYour membership will automatically renew at the end of your free trial.\nIf you choose to pay annually, you'll save up to 20% compared to paying monthly.\nInMail credits expire after 90 days.",
+  "expect": {
+   "duration": "1 month",
+   "amount": null
+  }
+ },
+ {
+  "source": "help.liveeatlearn.com",
+  "text": "How Does the Free Trial Work?\nThe free trial lasts for 7 days, starting the moment you sign up\nYour card will be automatically charged at the end of the trial unless you cancel before it ends\nIf you don't cancel before the 7 days are up, your subscription will begin automatically",
+  "expect": {
+   "duration": "7 day",
+   "amount": null
+  }
+ },
+ {
+  "source": "help.fitbod.me",
+  "text": "When you first sign up to Fitbod, you'll receive a seven-day trial to explore and use the app.\nTrials will automatically roll over into a paid subscription unless canceled before the trial ends.\nApple requires cancellations at least 24 hours before the trial ends to avoid being charged.\nYearly Plan (most popular): $95.99 USD per year (billed annually) – This plan offers the best value\nMonthly Plan: $15.99 USD per month (billed monthly) – This plan offers the most flexibility.",
+  "expect": {
+   "duration": "7 day",
+   "amount": 95.99,
+   "period": "year",
+   "notice": 24
+  }
+ },
+ {
+  "source": "apps.apple.com 8fit",
+  "text": "Free · In-App Purchases · Designed for iPad\n8fit Pro is available with a free trial, and can also be purchased for 3 months or yearly.\nSubscriptions will automatically renew at the end of the period, for the same price.\n8fit - workouts and meal plans $24.99\n8fit - workouts and meal plans $19.99",
+  "expect": {
+   "duration": null,
+   "amount": null
+  }
+ },
+ {
+  "source": "pipedrive.com/pricing",
+  "text": "Free 14-day trial. No commitment – you can make changes anytime.\nPer seat per month, billed annually\nFree 14-day trial. No credit card required.\nPer seat per month, billed annually\nFree 14-day trial. No credit card required.",
+  "expect": {
+   "duration": "14 day",
+   "amount": null
+  }
+ },
+ {
+  "source": "irishtimes.com/subscribe/student",
+  "text": "with an Irish Times student subscription for just €50 per year.\nFree Gift\nPrice\n€50 each year\nPrice\n€5 each month\nIncludes one year All Access to The New York Times.\nBilled as €50 per year for 3 years. Cancel anytime.",
+  "expect": null
+ },
+ {
+  "source": "microsoft.com payment options",
+  "text": "Get Surface Laptop Ultra for as low as $216.67/month for up to 12 months at 0% APR.\nTake up to a year to pay with no interest.\nSpread payments up to 24 months\nif you request the price adjustment on your physical product within 60 days of your delivery date\nGet your gifts in just a few days with free delivery.\nProtect your device against accidents for up to 4 years.\nReturn process must be started within 60 days after customer receives the product.\nFree downloads & security",
+  "expect": null
+ },
+ {
+  "source": "hp.com/shop/whyshopathp",
+  "text": "accessories with Free Shipping and 24/7 Support.\nHP & Adobe Free Trial\nHP reserves the right to cancel orders arising from pricing or other errors.\nA fee of $2.99 per month may apply for each paper billing statement mailed to you.\nCustomers receive three bonus months on Microsoft 365 Personal and Family subscriptions\nAfter the initial subscription period, your subscription automatically renews for 1 year, unless it is cancelled.",
+  "expect": null
+ },
+ {
+  "source": "audible.com",
+  "text": "Try Audible free for 30 days.\nOnly $0.99/mo for the first 4 months + $20 Audible bonus\n$8.99/mo thereafter—terms apply.\nAuto-renews at $8.99/mo after 4 months. Offer ends January 3, 2027. Cancel anytime.\nTry for $0.00\nAuto renews for $8.99 a month after 30 days. Cancel anytime.\nLIMITED TIME OFFER | $99 for a year of Premium\nWhen your trial is over, you'll be automatically charged a monthly subscription fee.\nAudible Premium Plus is $14.95 per month\nEach plan offers a 30-day free trial to new members.",
+  "expect": {
+   "duration": "30 day",
+   "amount": 8.99,
+   "period": "month"
+  }
+ }
+]

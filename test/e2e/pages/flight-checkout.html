@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><meta property="og:site_name" content="Maple Air"><title>Maple Air checkout</title><link rel=stylesheet href=style.css>
+<main><h1>Review and pay</h1>
+<div class=box><div class=row><span>Toronto to Vancouver, 1 adult</span><b>$289.00</b></div></div>
+<fieldset><legend>Extras</legend>
+<div class=row><label><input type=checkbox id=insurance checked>Add trip protection</label><span>$34.99</span></div>
+<label><input type=checkbox id=carbon checked>Offset my carbon for $4.50</label>
+<label><input type=checkbox id=bag>Add a checked bag for $45.00</label></fieldset>
+<fieldset><legend>Your details</legend>
+<label><input type=checkbox id=same checked>Billing address same as mailing address</label>
+<label><input type=checkbox id=terms checked>I agree to the Terms and Conditions</label>
+<label><input type=checkbox id=news checked>Untick if you do not want to receive offers by email</label></fieldset>
+<p class=row><span>Total</span><b id=total></b></p><button>Pay now</button></main>
+<script>const t=()=>total.textContent="$"+(289+(insurance.checked?34.99:0)+(carbon.checked?4.5:0)+(bag.checked?45:0)).toFixed(2);addEventListener("change",t);t()</script>

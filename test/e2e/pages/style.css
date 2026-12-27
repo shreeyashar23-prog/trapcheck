@@ -1,0 +1,5 @@
+body{font:16px/1.5 Georgia,serif;margin:0;background:#eef2f1;color:#1f2d2b}
+main{max-width:640px;margin:0 0 0 max(40px,8vw);padding:40px 0}
+h1{font-size:30px;margin:0 0 18px}fieldset,.box{border:1px solid #b9c8c5;background:#fff;padding:18px;margin:0 0 16px;border-radius:6px}
+label{display:flex;gap:10px;padding:7px 0;align-items:baseline}button{font:inherit;padding:12px 20px;background:#1d6b5f;color:#fff;border:0;border-radius:6px}
+.row{display:flex;justify-content:space-between}.small{font-size:13px;color:#60706d}
