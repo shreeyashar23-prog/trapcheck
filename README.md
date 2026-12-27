@@ -27,7 +27,9 @@ TrapCheck is a Chrome extension that catches both before you pay.
 
 I collected the wording from 18 real company pages. Seven, including Spotify and Adobe, shaped the rules. The other 11, including Audible and Coursera, were kept back and scored once the rules were written. **It read 9 of those 11 correctly on the first try.** The misses were an App Store listing, where it took "purchased for 3 months" as the trial length, and an HP page, where it took a "Free Trial" link for an offer. Both are fixed, so all 18 now pass, but 9 of 11 is the fairer number.
 
-It is a small sample of excerpts, and it tests wording rather than live pages. Run it yourself with `npm run accuracy`.
+It is a small sample of excerpts. Run it yourself with `npm run accuracy`.
+
+I also ran it on live pages in December 2026. It read Spotify's Premium and Student offers correctly. It missed a Prime Video discount written as "$3.75/mo for 2 mo", which is now fixed. Audible couldn't be loaded and Canva blocked the test browser, so those are untested. No live page with pre-ticked boxes has been tested yet.
 
 ## Limits
 

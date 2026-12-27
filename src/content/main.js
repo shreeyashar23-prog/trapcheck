@@ -22,7 +22,7 @@
     if (!manual && seen === lastSeen) return;
     lastSeen = seen;
 
-    const paying = manual || TC.looksLikePayment();
+    const paying = manual || TC.looksLikePayment(trial);
     send({ type: "found", count: paying ? options.length + (trial ? 1 : 0) : 0 });
     if (!manual && (!paying || dismissedOn === location.pathname || (!options.length && !trial))) return;
 

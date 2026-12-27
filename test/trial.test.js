@@ -20,6 +20,12 @@ test("reads a cheap intro that turns into a high price", () => {
   assert.equal(trial.price.period, "4 weeks");
 });
 
+test("reads a discount that runs out", () => {
+  const trial = find("$3.75/mo for 2 mo then $12.99/mo after");
+  assert.deepEqual(trial.duration, { n: 2, unit: "month" });
+  assert.deepEqual([trial.intro.amount, trial.intro.period, trial.price.amount], [3.75, "month", 12.99]);
+});
+
 test("prefers a stated charge date over counting days", () => {
   const trial = find("Start your 7-day free trial. You will be charged $9.99/month on January 20, 2027.");
   assert.equal(new Date(trial.endsAt).getDate(), 20);

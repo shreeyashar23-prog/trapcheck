@@ -29,7 +29,7 @@ async function launch({ allSites }) {
   if (allSites) delete manifest.optional_host_permissions;
   await writeFile(join(dir, "manifest.json"), JSON.stringify(manifest));
   const context = await chromium.launchPersistentContext("", {
-    channel: "chromium", headless: true, viewport: { width: 1180, height: 820 },
+    channel: "chromium", headless: true, viewport: { width: 1280, height: 800 },
     args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");

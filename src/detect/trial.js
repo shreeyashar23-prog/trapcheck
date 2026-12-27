@@ -7,7 +7,7 @@
     first: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10,
     twelve: 12, fourteen: 14, fifteen: 15, thirty: 30, sixty: 60, ninety: 90,
   };
-  const DURATION = String.raw`\b(?<n>\d{1,3}|${Object.keys(WORDS).join("|")})[\s-]*(?<unit>day|week|month|year)s?\b`;
+  const DURATION = String.raw`\b(?<n>\d{1,3}|${Object.keys(WORDS).join("|")})[\s-]*(?<unit>day|week|month|mo|year|yr)s?\b`;
   const ZERO = String.raw`(?:(?:US|CA|AU|C|A)?\$|£|€)\s?0(?:[.,]00)?(?![\d.,]*\d)`;
 
   const DURATION_PATTERNS = [
@@ -24,11 +24,17 @@
     String.raw`${DURATION}\s+for\s+(?:only\s+|just\s+)?${ZERO}`,
   ].map((source) => new RegExp(source, "gi"));
 
-  // Only a trap when a higher price follows: "$1 for 7 days, then $39/month"
+  // "$1 for 7 days, then $39/month" or "$4/mo for 2 months then $13/mo". Only
+  // worth a warning when a higher price follows.
   const INTRO = new RegExp(
-    String.raw`(?<intro>${MONEY})\s+(?:for\s+)?(?:(?:the|your)\s+)?(?:first\s+)?${DURATION}`, "gi");
+    String.raw`(?<intro>${MONEY})(?<introPeriod>${PERIOD})?\s+(?:for\s+)?(?:(?:the|your)\s+)?(?:first\s+)?${DURATION}`, "gi");
 
   // "free 2-day shipping" and "30 days free returns" are not trials.
+  const readDuration = ({ n, unit }) => ({
+    n: WORDS[n.toLowerCase()] ?? Number(n),
+    unit: { mo: "month", yr: "year" }[unit.toLowerCase()] ?? unit.toLowerCase(),
+  });
+
   const NOT_A_TRIAL = /shipping|delivery|returns?\b|refund|money[\s-]back|guarantee|warranty|exchange|interest|financing|parking|cancellation/i;
   const NEGATED = /\b(?:no|not|don't|doesn't|without|previously|isn't)\b[^.\n]{0,30}$/i;
 
@@ -63,8 +69,8 @@
         const nearby = text.slice(Math.max(0, start - 15), end + 25).split("\n");
         if (!saysTrial && nearby.some((line) => NOT_A_TRIAL.test(line))) continue;
         if (NEGATED.test(text.slice(Math.max(0, start - 45), start))) continue;
-        const n = WORDS[match.groups.n.toLowerCase()] ?? Number(match.groups.n);
-        if (n > 0) found.push({ n, unit: match.groups.unit.toLowerCase(), start, end });
+        const duration = readDuration(match.groups);
+        if (duration.n > 0) found.push({ ...duration, start, end });
       }
     }
     return found;
@@ -130,9 +136,8 @@
         const span = { start: match.index, end: match.index + match[0].length };
         const next = prices.find((p) => p.start >= span.end && p.score >= 3 && p.amount > money.amount && distance(p, span) < 120);
         if (!next) continue;
-        intro = money;
-        const n = WORDS[match.groups.n.toLowerCase()] ?? Number(match.groups.n);
-        durations = [{ n, unit: match.groups.unit.toLowerCase(), ...span }];
+        intro = { ...money, period: parsePeriod(match.groups.introPeriod ?? "") };
+        durations = [{ ...readDuration(match.groups), ...span }];
         break;
       }
     }

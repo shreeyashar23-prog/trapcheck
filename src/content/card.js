@@ -103,6 +103,12 @@
     }));
   }
 
+  // "$4 a month for 2 months" is paid twice, "$1 for 7 days" once.
+  function introCost({ intro, duration }) {
+    if (!intro) return 0;
+    return intro.amount * (intro.period === duration.unit ? duration.n : 1);
+  }
+
   function trialSection(trial, onSave) {
     const symbol = trial.price?.symbol ?? "$";
     const name = h("input", { required: true, maxLength: 60, value: TC.siteName() });
@@ -125,7 +131,8 @@
     const receipt = h("div", { ariaLive: "polite" });
     const update = () => {
       const entered = current();
-      const cost = entered.endsAt ? TC.firstYearCost(entered, Date.now()) : null;
+      const later = entered.endsAt ? TC.firstYearCost(entered, Date.now()) : null;
+      const cost = later && later + introCost(trial);
       receipt.replaceChildren(...[
         line("Today", trial.intro ? TC.formatMoney(trial.intro) : TC.formatMoney({ amount: 0, symbol })),
         entered.endsAt && line(showDate(entered.endsAt), entered.price != null ? TC.formatMoney({ amount: entered.price, symbol }) : "Price not found"),
@@ -136,7 +143,7 @@
     const { duration } = trial;
     const length = duration && `${duration.n} ${duration.unit}${duration.n > 1 ? "s" : ""}`;
     const heading = !length ? "This starts a trial"
-      : trial.intro ? `${length} for ${TC.formatMoney(trial.intro)}, then the price goes up` : `Free for ${length}, then it charges you`;
+      : trial.intro ? `${TC.formatMoney(trial.intro)}${trial.intro.period ? ` every ${trial.intro.period}` : ""} for ${length}, then the price goes up` : `Free for ${length}, then it charges you`;
 
     const status = h("p", { role: "status" });
     const button = h("button", {}, "Remind me before it charges");

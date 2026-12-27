@@ -87,13 +87,16 @@
 
   const PAY_URL = /check-?out|\bcart\b|basket|payment|billing|subscribe|sign-?up|free-?trial|\/join\b|\/order/i;
   const PAY_BUTTON = /^(?:start|begin|try|claim|get)\b.{0,25}\b(?:trial|free)\b|^(?:place (?:your |my )?order|pay\b|buy now|complete (?:purchase|order|booking)|subscribe|book now|continue to payment|proceed to checkout)/i;
+  // Weaker words that only count when the page also states a price to come.
+  const START_BUTTON = /^(?:get \S+(?: \S+)?$|try\b|start\b|join\b|claim\b|redeem\b|choose\b|select\b)/i;
   const PAY_FIELD = "input[autocomplete^=cc-],iframe[src*='js.stripe.com'],iframe[src*=braintree],iframe[src*=adyen],iframe[name*=card i]";
 
-  function looksLikePayment() {
+  function looksLikePayment(trial) {
     if (PAY_URL.test(location.pathname) || /^(?:checkout|pay|buy|secure)\./.test(location.hostname)) return true;
     if (document.querySelector(PAY_FIELD)) return true;
+    const words = trial?.price?.stated ? [PAY_BUTTON, START_BUTTON] : [PAY_BUTTON];
     return [...document.querySelectorAll("button,[role=button],input[type=submit],a[href]")].slice(0, 400)
-      .some((el) => PAY_BUTTON.test(clean(el.value || el.textContent)) && isVisible(el));
+      .some((el) => words.some((pattern) => pattern.test(clean(el.value || el.textContent))) && isVisible(el));
   }
 
   function visibleText() {
