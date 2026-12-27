@@ -2,7 +2,7 @@
 
 Last updated: December 26, 2026
 
-TrapCheck does not collect, sell or share any data. It has no server, no accounts, no analytics and no ads, and it makes no network requests.
+TrapCheck handles website content on your computer only. It never sends, sells or shares it. It has no server, no accounts, no analytics and no ads, and it makes no network requests.
 
 **What it reads.** When you click **Check this page**, TrapCheck reads the text and tick boxes on that page to look for free trials and extras chosen for you. If you turn on **Check every checkout automatically**, it does this on the pages you visit. This happens on your computer, and the page's content is not saved, apart from the trial details below.
 
