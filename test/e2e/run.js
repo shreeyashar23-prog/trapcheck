@@ -29,7 +29,7 @@ async function launch({ allSites }) {
   if (allSites) delete manifest.optional_host_permissions;
   await writeFile(join(dir, "manifest.json"), JSON.stringify(manifest));
   const context = await chromium.launchPersistentContext("", {
-    channel: "chromium", headless: true, viewport: { width: 1280, height: 800 },
+    channel: "chromium", headless: true, reducedMotion: "reduce", viewport: { width: 1280, height: 800 }, deviceScaleFactor: shots ? 2 : 1,
     args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
@@ -39,6 +39,12 @@ async function launch({ allSites }) {
 const steps = [];
 const step = (name, run) => steps.push([name, run]);
 const shot = async (page, name) => shots && page.screenshot({ path: join(shots, `${name}.png`) });
+const cardShot = async (page, name) => {
+  if (!shots) return;
+  const hide = await page.addStyleTag({ content: "html,body{background:none!important}body{visibility:hidden!important}" });
+  await card(page).screenshot({ path: join(shots, `${name}-card.png`), omitBackground: true });
+  await hide.evaluate((el) => el.remove());
+};
 
 const auto = await launch({ allSites: true });
 await auto.worker.evaluate(async () => {
@@ -60,6 +66,7 @@ step("flags three ticked extras and leaves the ordinary boxes alone", async () =
   assert.match(await card(page).innerText(), /3 things were chosen for you/);
   assert.match(await card(page).innerText(), /\$34\.99/);
   await shot(page, "checkout");
+  await cardShot(page, "checkout");
   await card(page).getByRole("button", { name: /Turn off: Add trip/ }).click();
   assert.equal(await page.locator("#insurance").isChecked(), false);
   assert.equal(await page.locator("#total").innerText(), "$293.50");
@@ -78,9 +85,11 @@ step("reads a trial, saves it and plans both reminders", async () => {
   assert.match(text, /Free for 7 days/);
   assert.match(text, /\$16\.99/);
   assert.match(text, /24 hours/);
+  assert.match(text, /\$203\.88/);
   await shot(page, "trial");
+  await cardShot(page, "trial");
   await card(page).getByRole("button", { name: "Remind me" }).click();
-  await card(page).getByText("Reminder set").waitFor();
+  await card(page).getByText("Reminder set for").waitFor();
   const { trials, alarm } = await auto.worker.evaluate(async () => ({
     ...(await chrome.storage.local.get("trials")), alarm: await chrome.alarms.get("remind"),
   }));
@@ -112,16 +121,114 @@ step("shows a due reminder once, even if it is late", async () => {
 
 step("popup lists the trial and records a cancellation", async () => {
   const page = await auto.context.newPage();
-  await page.setViewportSize({ width: 340, height: 460 });
+  await page.setViewportSize({ width: 368, height: 600 });
   await page.goto(`chrome-extension://${auto.id}/src/popup/popup.html`);
   await page.getByText("Reelhouse").waitFor();
   assert.equal(await page.locator("#auto").isChecked(), true);
-  await shot(page, "popup");
+  await page.getByText("Reelhouse").click();
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Add to calendar/ }).click()]);
   assert.equal(file.suggestedFilename(), "cancel-reelhouse.ics");
   await page.getByRole("button", { name: /I cancelled/ }).click();
-  await page.getByText("Charges avoided so far: $16.99").waitFor();
+  await page.getByText("You've avoided $16.99").waitFor();
   assert.equal(await auto.worker.evaluate(async () => (await chrome.alarms.get("remind")) ?? null), null);
+  await page.close();
+});
+
+const items = () => auto.worker.evaluate(async () => (await chrome.storage.local.get({ trials: [] })).trials);
+const popup = async () => {
+  const page = await auto.context.newPage();
+  await page.setViewportSize({ width: 368, height: 600 });
+  await page.goto(`chrome-extension://${auto.id}/src/popup/popup.html`);
+  return page;
+};
+
+step("reads a subscription from its account page and tracks it in one click", async () => {
+  const page = await open("streaming-account.html");
+  await card(page).waitFor();
+  const text = await card(page).innerText();
+  assert.match(text, /You pay \$6\.39 a month/);
+  assert.match(text, /\$76\.68/);
+  await shot(page, "account");
+  await cardShot(page, "account");
+  await card(page).getByRole("button", { name: "Track it" }).click();
+  await card(page).getByText("Reminder set for").waitFor();
+  await shot(page, "account-saved");
+  const saved = (await items()).find((t) => t.name === "Tunebox");
+  assert.equal(saved.kind, "subscription");
+  assert.equal(saved.reminders.length, 1);
+  await page.reload();
+  await page.waitForTimeout(2000);
+  assert.equal(await card(page).count(), 0); // already tracked, so stay quiet
+  await page.close();
+});
+
+step("says so when you already pay for the site you're signing up to", async () => {
+  const page = await open("streaming-trial.html");
+  await card(page).getByText("You already pay for Tunebox").waitFor();
+  await shot(page, "known");
+  await cardShot(page, "known");
+  await page.close();
+  await auto.worker.evaluate(async () => {
+    const { trials } = await chrome.storage.local.get("trials");
+    for (const t of trials) t.url = "https://tunebox.example/account";
+    await chrome.storage.local.set({ trials });
+  });
+});
+
+step("picks up a trial that is already running, on a site with strict security rules", async () => {
+  const page = await open("trial-account.html");
+  await card(page).waitFor();
+  assert.match(await card(page).innerText(), /Your free trial ends/);
+  assert.notEqual(await card(page).locator("header").evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+  await shot(page, "running-trial");
+  await card(page).getByRole("button", { name: "Change details" }).click();
+  await card(page).getByLabel("Price").fill("15");
+  assert.match(await card(page).innerText(), /\$180\.00/);
+  await card(page).getByRole("button", { name: "Remind me" }).click();
+  await card(page).getByText("Reminder set for").waitFor();
+  const saved = (await items()).find((t) => t.name === "Inkwell");
+  assert.deepEqual([saved.kind, saved.price], ["trial", 15]);
+  await page.close();
+});
+
+step("adds one by hand and totals the monthly cost", async () => {
+  const page = await popup();
+  await page.click("#add");
+  await shot(page, "popup-add");
+  await page.getByLabel("Subscription").check();
+  await page.getByLabel("Name").fill("Cloud storage");
+  const date = new Date(Date.now() + 40 * 86400000);
+  await page.getByLabel("When is the next charge?").fill(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`);
+  await page.getByLabel("Price").fill("120");
+  await page.getByLabel("How often").selectOption("year");
+  await page.getByRole("button", { name: "Save and remind me" }).click();
+  await page.getByText("Cloud storage").waitFor();
+  assert.equal(await page.locator("#amount").innerText(), "$16.39");
+  await shot(page, "popup");
+  await page.close();
+});
+
+step("moves a subscription to its next charge, and turns a kept trial into one", async () => {
+  const before = await items();
+  await auto.worker.evaluate(async () => {
+    const { trials } = await chrome.storage.local.get("trials");
+    for (const t of trials.filter((x) => x.status === "active")) {
+      t.endsAt = t.firstCharge = Date.now() - 3600000;
+      t.reminders = [];
+    }
+    await chrome.storage.local.set({ trials });
+    await chrome.alarms.create("remind", { when: Date.now() + 500 });
+  });
+  await new Promise((r) => setTimeout(r, 3500));
+  const tunebox = (await items()).find((t) => t.name === "Tunebox");
+  assert.ok(tunebox.endsAt > Date.now() + 26 * 86400000);
+  assert.equal(tunebox.reminders.length, 1);
+  assert.equal((await items()).length, before.length);
+  const page = await popup();
+  await page.getByText("Trial ended. Did you keep it?").waitFor();
+  await page.getByRole("button", { name: "I kept it" }).click();
+  await page.getByText("Trial ended").waitFor({ state: "detached" });
+  assert.equal((await items()).find((t) => t.name === "Inkwell").kind, "subscription");
   await page.close();
 });
 

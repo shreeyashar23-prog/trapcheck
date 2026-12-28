@@ -6,22 +6,55 @@
     <link rel="stylesheet" href="popup.css">
   </head>
   <body>
-    <h1>TrapCheck</h1>
-    <button id="check">Check this page</button>
-    <p id="message" role="status"></p>
+    <header>
+      <img src="../../icons/icon.svg" alt="">
+      <h1>TrapCheck</h1>
+      <button id="add" class="quiet" aria-expanded="false" aria-controls="add-form">Add</button>
+    </header>
 
-    <section aria-labelledby="trials-heading">
-      <h2 id="trials-heading">Trials you're in</h2>
-      <p id="due"></p>
-      <ul id="trials"></ul>
-      <p id="saved"></p>
-    </section>
+    <main>
+      <div id="total" hidden><b id="amount"></b><span id="total-text"></span></div>
+
+      <button id="check">Check this page</button>
+      <p id="message" role="status"></p>
+
+      <form id="add-form" hidden>
+        <h2>Add one yourself</h2>
+        <fieldset>
+          <legend>What is it?</legend>
+          <label><input type="radio" name="kind" value="trial" checked> Free trial</label>
+          <label><input type="radio" name="kind" value="subscription"> Subscription</label>
+        </fieldset>
+        <label class="wide">Name <input name="name" required maxlength="60" autocomplete="off"></label>
+        <label class="wide"><span id="date-label">When does the trial end?</span> <input name="date" type="date" required></label>
+        <label>Price <input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>How often
+          <select name="period">
+            <option value="month">every month</option>
+            <option value="4 weeks">every 4 weeks</option>
+            <option value="year">every year</option>
+            <option value="week">every week</option>
+          </select>
+        </label>
+        <p id="add-error" class="wide" role="alert"></p>
+        <button class="wide">Save and remind me</button>
+      </form>
+
+      <section id="empty" hidden>
+        <h2>Already paying for something?</h2>
+        <p>Open its account or billing page, then press <b>Check this page</b>. TrapCheck reads the price and the next charge date.</p>
+        <p>Signing up for a trial works the same way.</p>
+      </section>
+
+      <ul id="items"></ul>
+      <p id="saved" hidden></p>
+    </main>
 
     <label class="auto">
-      <input type="checkbox" id="auto">
-      <span>Check every checkout automatically
-        <small>Chrome will ask to let TrapCheck read the sites you visit. Pages are checked on your computer and never sent anywhere.</small>
+      <span>Check pages automatically
+        <small>Chrome will ask to let TrapCheck read the sites you visit. Nothing leaves your computer.</small>
       </span>
+      <input type="checkbox" role="switch" id="auto">
     </label>
 
     <script src="../detect/money.js"></script>

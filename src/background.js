@@ -4,7 +4,8 @@ import "./detect/dates.js";
 const TC = globalThis.TrapCheck;
 const ALL_SITES = { origins: ["https://*/*", "http://*/*"] };
 const CONTENT = [
-  "src/detect/money.js", "src/detect/dates.js", "src/detect/trial.js", "src/detect/options.js",
+  "src/detect/money.js", "src/detect/dates.js", "src/detect/trial.js",
+  "src/detect/subscription.js", "src/detect/options.js",
   "src/content/page.js", "src/content/card.js", "src/content/main.js",
 ];
 
@@ -15,10 +16,10 @@ const CONTENT = [
 async function syncAutomatic() {
   const allowed = await chrome.permissions.contains(ALL_SITES);
   const registered = (await chrome.scripting.getRegisteredContentScripts({ ids: ["auto"] })).length > 0;
-  if (allowed && !registered) {
-    await chrome.scripting.registerContentScripts([{
-      id: "auto", matches: ALL_SITES.origins, js: [...CONTENT, "src/content/run-always.js"], runAt: "document_idle",
-    }]);
+  if (allowed) {
+    const script = { id: "auto", matches: ALL_SITES.origins, js: [...CONTENT, "src/content/run-always.js"], runAt: "document_idle" };
+    // Updating matters after an upgrade, when the list of files can change.
+    await chrome.scripting[registered ? "updateContentScripts" : "registerContentScripts"]([script]);
   } else if (!allowed && registered) {
     await chrome.scripting.unregisterContentScripts({ ids: ["auto"] });
   }
@@ -35,105 +36,161 @@ async function checkTab(tabId) {
   }
 }
 
-// ---- Trials ----
+// ---- Trials and subscriptions ----
 
-const loadTrials = async () => (await chrome.storage.local.get({ trials: [] })).trials;
+// Version 0.1 only had trials, so the list is still stored under that name.
+const loadItems = async () => (await chrome.storage.local.get({ trials: [] })).trials;
 
 // Changes run one after another so two tabs can't overwrite each other.
 let queue = Promise.resolve();
-function updateTrials(change) {
+function updateItems(change) {
   const run = queue.then(async () => {
-    const trials = await loadTrials();
-    const result = change(trials);
-    await chrome.storage.local.set({ trials });
-    await scheduleNext(trials);
+    const items = await loadItems();
+    const result = change(items);
+    await chrome.storage.local.set({ trials: items });
+    await scheduleNext(items);
     return result;
   });
   queue = run.catch(() => {});
   return run;
 }
 
-function saveTrial(input) {
+function saveItem(input) {
   const now = Date.now();
-  const trial = {
+  const item = {
     id: crypto.randomUUID(),
-    name: String(input.name ?? "").slice(0, 60),
+    kind: input.kind === "subscription" ? "subscription" : "trial",
+    name: String(input.name ?? "").trim().slice(0, 60),
     url: /^https?:\/\//.test(input.url) ? input.url : null,
     endsAt: Number(input.endsAt),
     price: Number.isFinite(input.price) && input.price >= 0 ? input.price : null,
     period: ["week", "4 weeks", "month", "year"].includes(input.period) ? input.period : null,
     symbol: String(input.symbol ?? "$").slice(0, 4),
     noticeHours: Number(input.noticeHours) || 0,
+    remind: true,
     status: "active",
   };
-  if (!trial.name) return { error: "Add a name so you know what the reminder is for." };
-  if (!(trial.endsAt > now)) return { error: "Pick a date in the future." };
-  trial.reminders = TC.reminderTimes(trial, now);
-  if (!trial.reminders.length) return { error: "The page's cancel deadline has already passed for that date." };
-  return updateTrials((trials) => {
-    // Signing up twice for the same thing replaces the old reminder.
-    const same = trials.findIndex((t) => t.status === "active" && t.url === trial.url && t.name === trial.name);
-    if (same >= 0) trials.splice(same, 1);
-    trials.push(trial);
-    return { reminders: trial.reminders };
+  if (!item.name) return { error: "Add a name so you know what the reminder is for." };
+  if (!(item.endsAt > now)) return { error: "Pick a date in the future." };
+  if (item.kind === "subscription" && !item.period) return { error: "Choose how often it charges." };
+  item.firstCharge = item.endsAt;
+  item.reminders = TC.reminderTimes(item, now);
+  if (item.kind === "trial" && !item.reminders.length) return { error: "The page's cancel deadline has already passed for that date." };
+  return updateItems((items) => {
+    // Saving the same thing again replaces it.
+    const same = items.findIndex((t) => t.status === "active" && (t.id === input.replaces || (t.url === item.url && t.name === item.name)));
+    if (same >= 0) items.splice(same, 1);
+    items.push(item);
+    return { reminders: item.reminders };
   });
+}
+
+// Pages that take payments for many companies say nothing about which one.
+const SHARED_SITES = new Set(["stripe.com", "paypal.com", "paddle.com", "chargebee.com", "apple.com", "google.com", "shopify.com"]);
+const siteOf = (url) => (url ? TC.baseDomain(new URL(url).hostname) : null);
+
+async function siteStatus(sender) {
+  const site = siteOf(sender.tab?.url ?? sender.url);
+  if (!site || SHARED_SITES.has(site)) return {};
+  const { ignored } = await chrome.storage.local.get({ ignored: [] });
+  const item = (await loadItems()).find((t) => t.status === "active" && siteOf(t.url) === site);
+  return { item: item ?? null, ignored: ignored.includes(site) };
+}
+
+async function ignoreSite(sender) {
+  const site = siteOf(sender.tab?.url ?? sender.url);
+  const { ignored } = await chrome.storage.local.get({ ignored: [] });
+  if (site && !ignored.includes(site)) await chrome.storage.local.set({ ignored: [...ignored, site].slice(-500) });
 }
 
 // ---- Reminders ----
 
-async function scheduleNext(trials) {
-  const times = trials.filter((t) => t.status === "active").flatMap((t) => t.reminders);
+async function scheduleNext(items) {
+  const times = items.filter((t) => t.status === "active")
+    .flatMap((t) => [...t.reminders, ...(t.kind === "subscription" ? [t.endsAt] : [])]);
   if (times.length) await chrome.alarms.create("remind", { when: Math.max(Date.now() + 1000, Math.min(...times)) });
   else await chrome.alarms.clear("remind");
 }
 
 // Storage is the source of truth: every reminder that has come due is shown
 // once, even if Chrome was closed at the time.
-function showDueReminders() {
-  return updateTrials((trials) => {
+function catchUp() {
+  return updateItems((items) => {
     const now = Date.now();
-    for (const trial of trials) {
-      if (trial.status !== "active" || !trial.reminders.some((time) => time <= now)) continue;
-      trial.reminders = trial.reminders.filter((time) => time > now);
-      chrome.notifications.create(trial.id, reminderFor(trial, now));
+    for (const item of items) {
+      if (item.status !== "active") continue;
+      const due = item.reminders.some((time) => time <= now);
+      item.reminders = item.reminders.filter((time) => time > now);
+      const charged = item.endsAt <= now;
+      // A late reminder for a subscription that has already charged is noise.
+      if (due && !(charged && item.kind === "subscription")) chrome.notifications.create(item.id, reminderFor(item, now));
+      if (charged && item.kind === "subscription") moveToNextCharge(item, now);
     }
   });
 }
 
-function reminderFor(trial, now) {
-  const date = new Date(TC.cancelBy(trial)).toLocaleString("en-CA", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const cost = trial.price != null ? TC.formatMoney({ amount: trial.price, symbol: trial.symbol }) : "the full price";
-  const over = trial.endsAt <= now;
+function moveToNextCharge(item, now) {
+  item.endsAt = TC.nextCharge(item, now);
+  item.reminders = item.remind ? TC.reminderTimes(item, now) : [];
+}
+
+function reminderFor(item, now) {
+  const date = new Date(TC.cancelBy(item)).toLocaleString("en-CA", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const cost = item.price != null ? TC.formatMoney({ amount: item.price, symbol: item.symbol }) : "the full price";
+  const isTrial = item.kind !== "subscription";
+  const over = item.endsAt <= now;
   return {
     type: "basic",
     iconUrl: chrome.runtime.getURL("icons/128.png"),
-    title: over ? `${trial.name} trial has ended` : `${trial.name} is about to charge you`,
+    title: over ? `${item.name} trial has ended` : isTrial ? `${item.name} is about to charge you` : `${item.name} renews soon`,
     message: over ? `You may have been charged ${cost}. If you didn't want it, cancel now and ask for a refund.`
-      : `Cancel by ${date} or you'll pay ${cost}${trial.period ? ` every ${trial.period}` : ""}.`,
+      : isTrial ? `Cancel by ${date} or you'll pay ${cost}${item.period ? ` every ${item.period}` : ""}.`
+      : `You'll pay ${cost} again. Still using it? If not, cancel by ${date}.`,
     buttons: [{ title: "Open the site" }, { title: "I cancelled it" }],
     requireInteraction: true,
   };
 }
 
-const setStatus = (id, status) => updateTrials((trials) => {
-  const trial = trials.find((t) => t.id === id);
-  if (trial) trial.status = status;
+const changeItem = (id, change) => updateItems((items) => {
+  const item = items.find((t) => t.id === id);
+  if (item) change(item);
+});
+
+const setStatus = (id, status) => changeItem(id, (item) => { item.status = status; });
+
+const setRemind = (id, remind) => changeItem(id, (item) => {
+  item.remind = Boolean(remind);
+  item.reminders = item.remind ? TC.reminderTimes(item, Date.now()) : [];
+});
+
+// A trial that wasn't cancelled is a subscription from its first charge on.
+const keepItem = (id) => changeItem(id, (item) => {
+  item.kind = "subscription";
+  item.period ??= "month";
+  item.firstCharge ??= item.endsAt;
+  item.remind = true;
+  item.noticeHours = 0;
+  moveToNextCharge(item, Date.now());
 });
 
 async function openSite(id) {
-  const trial = (await loadTrials()).find((t) => t.id === id);
-  if (trial?.url) await chrome.tabs.create({ url: new URL(trial.url).origin });
+  const item = (await loadItems()).find((t) => t.id === id);
+  if (item?.url) await chrome.tabs.create({ url: new URL(item.url).origin });
 }
 
 // ---- Events ----
 
 const HANDLERS = {
-  "save-trial": ({ trial }) => saveTrial(trial),
+  "save-item": ({ item }) => saveItem(item),
+  "site-status": (_, sender) => siteStatus(sender),
+  "ignore-site": (_, sender) => ignoreSite(sender),
+  "set-remind": ({ id, remind }) => setRemind(id, remind),
+  "keep-item": ({ id }) => keepItem(id),
   "check-tab": ({ tabId }) => checkTab(tabId),
   "set-status": ({ id, status }) => setStatus(id, status),
-  "remove-trial": ({ id }) => updateTrials((trials) => {
-    const index = trials.findIndex((t) => t.id === id);
-    if (index >= 0) trials.splice(index, 1);
+  "remove-item": ({ id }) => updateItems((items) => {
+    const index = items.findIndex((t) => t.id === id);
+    if (index >= 0) items.splice(index, 1);
   }),
   "open-site": ({ id }) => openSite(id),
   found: async ({ count }, sender) => {
@@ -150,9 +207,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   return true;
 });
 
-chrome.alarms.onAlarm.addListener(showDueReminders);
-chrome.runtime.onInstalled.addListener(() => { syncAutomatic(); showDueReminders(); });
-chrome.runtime.onStartup.addListener(() => { syncAutomatic(); showDueReminders(); });
+chrome.alarms.onAlarm.addListener(catchUp);
+chrome.runtime.onInstalled.addListener(() => { syncAutomatic(); catchUp(); });
+chrome.runtime.onStartup.addListener(() => { syncAutomatic(); catchUp(); });
 chrome.permissions.onAdded.addListener(syncAutomatic);
 chrome.permissions.onRemoved.addListener(syncAutomatic);
 

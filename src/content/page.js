@@ -110,8 +110,7 @@
   function siteName() {
     const named = clean(document.querySelector("meta[property='og:site_name']")?.content);
     if (named) return named.slice(0, 40);
-    const parts = location.hostname.replace(/^www\./, "").split(".");
-    const name = parts.length > 2 && parts.at(-2).length <= 3 ? parts.at(-3) : parts.at(-2) ?? parts[0];
+    const name = TC.baseDomain(location.hostname).split(".")[0];
     return name.charAt(0).toUpperCase() + name.slice(1);
   }
 

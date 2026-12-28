@@ -15,32 +15,54 @@
   let dismissedOn = null;
   let lastSeen = "";
 
-  function check({ manual }) {
+  async function check({ manual }) {
     const options = TC.findOptions(chosenByUser);
-    const trial = TC.findTrial(TC.visibleText());
-    const seen = JSON.stringify([location.pathname, options.map((o) => o.label), trial && [trial.duration, trial.price]]);
+    const text = TC.visibleText();
+    const subscription = TC.findSubscription(text);
+    const trial = subscription ? null : TC.findTrial(text);
+    const seen = JSON.stringify([location.pathname, options.map((o) => o.label), trial && [trial.duration, trial.price], subscription && [subscription.state, subscription.price]]);
     if (!manual && seen === lastSeen) return;
     lastSeen = seen;
 
+    const { item, ignored } = subscription || trial ? await send({ type: "site-status" }) : {};
     const paying = manual || TC.looksLikePayment(trial);
-    send({ type: "found", count: paying ? options.length + (trial ? 1 : 0) : 0 });
-    if (!manual && (!paying || dismissedOn === location.pathname || (!options.length && !trial))) return;
+    const view = {
+      options: paying ? options : [],
+      // On the page of something already saved, only speak up if it changed.
+      subscription: subscription && (manual || (!ignored && subscription.state !== "ending" && changed(subscription, item))) ? subscription : null,
+      known: trial && item ? item : null,
+      trial: trial && !item && paying ? trial : null,
+    };
+    if (manual && trial && item) view.trial = trial;
+    const found = view.options.length + [view.subscription, view.known, view.trial].filter(Boolean).length;
+    send({ type: "found", count: found });
+    if (!manual && (!found || dismissedOn === location.pathname)) return;
 
     TC.card.show({
-      trial, options, manual,
+      ...view, manual,
       onTurnOff(option) {
         const off = TC.turnOff(option);
         lastSeen = ""; // look again if the page ticks it back on
         return off;
       },
-      onSave: (saved) => send({ type: "save-trial", trial: { ...saved, url: location.origin + location.pathname } }),
-      onClose() { dismissedOn = location.pathname; },
+      onSave: (saved) => send({ type: "save-item", item: { ...saved, url: location.origin + location.pathname, replaces: subscription ? item?.id : null } }),
+      onClose() {
+        dismissedOn = location.pathname;
+        // Account pages are visited often. Asking once is enough.
+        if (!manual && view.subscription) send({ type: "ignore-site" });
+      },
     });
+  }
+
+  function changed(found, item) {
+    if (!item) return true;
+    const moved = found.endsAt && Math.abs(found.endsAt - item.endsAt) > 36 * 60 * 60 * 1000;
+    return Boolean(moved || (found.price && found.price.amount !== item.price));
   }
 
   async function send(message) {
     try {
-      return await chrome.runtime.sendMessage(message);
+      return (await chrome.runtime.sendMessage(message)) ?? {};
     } catch {
       return { error: "TrapCheck was updated. Reload this page and try again." };
     }

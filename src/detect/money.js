@@ -34,5 +34,13 @@
     return `${symbol}${digits}`;
   }
 
-  Object.assign(TC, { MONEY, PERIOD, parseMoney, parsePeriod, formatMoney });
+  // "secure.hbo.com" and "www.hbo.com" are the same company. "bbc.co.uk" keeps
+  // three parts.
+  function baseDomain(host) {
+    const parts = host.toLowerCase().split(".");
+    const size = /^(?:co|com|net|org|gov|ac|edu|gc)$/.test(parts.at(-2)) && parts.length > 2 ? 3 : 2;
+    return parts.slice(-size).join(".");
+  }
+
+  Object.assign(TC, { baseDomain, MONEY, PERIOD, parseMoney, parsePeriod, formatMoney });
 })();

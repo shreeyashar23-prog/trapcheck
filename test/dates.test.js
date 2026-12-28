@@ -41,3 +41,20 @@ test("calendar file is escaped, folded and timed to the deadline", () => {
   assert.match(file, /Films\\, TV\\; more/);
   for (const line of file.split("\r\n")) assert.ok(Buffer.byteLength(line) <= 75);
 });
+
+test("a subscription keeps its day of the month", () => {
+  const item = { firstCharge: at(2027, 0, 31, 9), period: "month" };
+  assert.equal(TC.nextCharge(item, at(2027, 1, 1)), at(2027, 1, 28, 9));
+  assert.equal(TC.nextCharge(item, at(2027, 2, 1)), at(2027, 2, 31, 9));
+});
+
+test("yearly plans get a week's warning, monthly ones two days", () => {
+  const item = { kind: "subscription", endsAt: at(2027, 1, 20, 9) };
+  assert.deepEqual(TC.reminderTimes({ ...item, period: "year" }, NOW), [at(2027, 1, 13, 10), at(2027, 1, 19, 10)]);
+  assert.deepEqual(TC.reminderTimes({ ...item, period: "month" }, NOW), [at(2027, 1, 18, 10)]);
+});
+
+test("finds the company behind a web address", () => {
+  assert.equal(TC.baseDomain("secure.hbo.com"), "hbo.com");
+  assert.equal(TC.baseDomain("account.bbc.co.uk"), "bbc.co.uk");
+});

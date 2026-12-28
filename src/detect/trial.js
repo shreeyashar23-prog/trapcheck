@@ -38,11 +38,8 @@
   const NOT_A_TRIAL = /shipping|delivery|returns?\b|refund|money[\s-]back|guarantee|warranty|exchange|interest|financing|parking|cancellation/i;
   const NEGATED = /\b(?:no|not|don't|doesn't|without|previously|isn't)\b[^.\n]{0,30}$/i;
 
-  const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
-  const MONTH = String.raw`(?:${MONTHS.join("|")})[a-z]*\.?`;
   const CHARGE_DATE = new RegExp(
-    String.raw`(?:trial\s+(?:ends|expires)|free\s+until|(?:will\s+be|be|get|'ll\s+be)\s+(?:charged|billed)|first\s+(?:charge|payment|bill)|billing\s+(?:starts|begins)|starting)(?:[^.\n]|\.\d){0,40}?` +
-    String.raw`(?:(?<m1>${MONTH})\s+(?<d1>\d{1,2})|(?<d2>\d{1,2})\s+(?<m2>${MONTH}))(?:st|nd|rd|th)?(?:,?\s+(?<y>20\d\d))?`, "i");
+    String.raw`(?:trial\s+(?:ends|expires)|free\s+until|(?:will\s+be|be|get|'ll\s+be)\s+(?:charged|billed)|first\s+(?:charge|payment|bill)|billing\s+(?:starts|begins)|starting)(?:[^.\n]|\.\d){0,40}?${TC.DATE}`, "i");
 
   function normalise(text) {
     return text
@@ -114,14 +111,8 @@
 
   function findChargeDate(text, now) {
     const groups = CHARGE_DATE.exec(text)?.groups;
-    if (!groups) return null;
-    const month = MONTHS.indexOf((groups.m1 ?? groups.m2).slice(0, 3).toLowerCase());
-    const date = new Date(now);
-    date.setHours(9, 0, 0, 0);
-    date.setFullYear(groups.y ? Number(groups.y) : date.getFullYear(), month, Number(groups.d1 ?? groups.d2));
-    if (!groups.y && date < now) date.setFullYear(date.getFullYear() + 1);
-    const days = (date - now) / 86400000;
-    return days > 0 && days < 750 ? date.getTime() : null;
+    const time = groups && TC.readDate(groups, now);
+    return time > now && time < now + 750 * 86400000 ? time : null;
   }
 
   function findTrial(rawText, now = Date.now()) {
@@ -178,5 +169,5 @@
     };
   }
 
-  TC.findTrial = findTrial;
+  Object.assign(TC, { findTrial, normalise, quote });
 })();
