@@ -18,10 +18,8 @@ TrapCheck is a Chrome extension that catches both before you pay.
 
 ## Try it
 
-1. Download this repository (Code, then Download ZIP) and unzip it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the folder with `manifest.json` in it.
-4. To see it work, open a trial or checkout page, click the TrapCheck icon, then **Check this page**.
+1. Open [TrapCheck on the Chrome Web Store](https://chromewebstore.google.com/detail/trapcheck/mlfichmfjeppojhbjbjpkpnemkapjkoh) and click **Add to Chrome**.
+2. To see it work, open a trial or checkout page, click the TrapCheck icon, then **Check this page**.
 
 ## How well does it work?
 
